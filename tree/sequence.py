@@ -102,6 +102,9 @@ def _sequence_like(instance, args):
     except Exception as e:
       raise TypeError(
           f"Couldn't traverse {instance!r} with arguments {args}") from e
+  elif type(instance) is collections.deque:
+    # Deque subclasses may use a different constructor signature.
+    return collections.deque(args, maxlen=instance.maxlen)
   elif isinstance(instance, ObjectProxy):
     # For object proxies, first create the underlying type and then re-wrap it
     # in the proxy type.
