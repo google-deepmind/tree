@@ -230,6 +230,15 @@ class NestTest(parameterized.TestCase):
         list, [("a", [1]), ("b", [2, 3])])
     self.assertEqual(expected, tree.unflatten_as(structure, sequence))
 
+  @parameterized.parameters(None, 0, 2)
+  def testUnflattenSequenceAs_deque(self, maxlen):
+    structure = collections.deque([None, None], maxlen=maxlen)
+    values = list(range(len(structure)))
+    result = tree.unflatten_as(structure, values)
+    self.assertIs(type(result), collections.deque)
+    self.assertEqual(list(result), values)
+    self.assertEqual(result.maxlen, maxlen)
+
   def testIsSequence(self):
     self.assertFalse(tree.is_nested("1234"))
     self.assertFalse(tree.is_nested(b"1234"))
@@ -449,6 +458,13 @@ class NestTest(parameterized.TestCase):
 
     with self.assertRaisesRegex(ValueError, "Only valid keyword argument.*foo"):
       tree.map_structure(lambda x: None, STRUCTURE1, check_types=False, foo="a")
+
+  def testMapStructurePreservesDequeCapacity(self):
+    structure = {"window": collections.deque([1, 2], maxlen=2)}
+    result = tree.map_structure(lambda x: x + 1, structure)
+    self.assertEqual(list(result["window"]), [2, 3])
+    result["window"].append(4)
+    self.assertEqual(list(result["window"]), [3, 4])
 
   def testMapStructureWithStrings(self):
     ab_tuple = collections.namedtuple("ab_tuple", "a, b")
