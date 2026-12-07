@@ -16,6 +16,7 @@
 
 import collections
 import doctest
+import sys
 import types
 from typing import Any, Iterator, Mapping
 import unittest
@@ -366,6 +367,64 @@ class NestTest(parameterized.TestCase):
     tree.assert_same_structure(
         NestTest.SameNameab(NestTest.SameName1xy(0, 1), 2),
         NestTest.SameNameab2(NestTest.SameName1xy2(2, 3), 4))
+
+  @unittest.skipUnless(hasattr(sys, "getrefcount"), "Requires reference counts")
+  @parameterized.named_parameters(
+      ("same", "Point", ("x", "y"), True),
+      ("different_fields", "Point", ("a", "b"), False),
+      ("different_name", "OtherPoint", ("x", "y"), False))
+  def testSameNamedtuplesReleasesFields(self, name, fields, expected):
+    point1 = collections.namedtuple("Point", ("x", "y"))
+    point2 = collections.namedtuple(name, fields)
+    a, b = point1(1, 2), point2(3, 4)
+    before = (sys.getrefcount(point1._fields),
+              sys.getrefcount(point2._fields))
+    for _ in range(10):
+      self.assertIs(tree._tree.same_namedtuples(a, b), expected)
+      if expected:
+        tree.assert_same_structure({"points": [a, a]}, {"points": [b, b]})
+      else:
+        with self.assertRaises(TypeError):
+          tree.assert_same_structure({"points": [a]}, {"points": [b]})
+    self.assertEqual(before, (sys.getrefcount(point1._fields),
+                              sys.getrefcount(point2._fields)))
+
+  @unittest.skipUnless(hasattr(sys, "getrefcount"), "Requires reference counts")
+  @parameterized.named_parameters(("direct", False), ("nested", True))
+  def testSameNamedtuplesComparisonError(self, nested):
+    class Fields(tuple):
+
+      def __ne__(self, other):
+        raise LookupError("Cannot compare fields")
+
+    point1 = collections.namedtuple("Point", ("x", "y"))
+    point2 = collections.namedtuple("Point", ("x", "y"))
+    point1._fields = Fields(point1._fields)
+    point2._fields = Fields(point2._fields)
+    a, b = point1(1, 2), point2(3, 4)
+    before = (sys.getrefcount(point1._fields),
+              sys.getrefcount(point2._fields))
+    for _ in range(10):
+      with self.assertRaisesRegex(LookupError, "Cannot compare fields"):
+        if nested:
+          tree.assert_same_structure({"points": [a]}, {"points": [b]})
+        else:
+          tree._tree.same_namedtuples(a, b)
+    self.assertEqual(before, (sys.getrefcount(point1._fields),
+                              sys.getrefcount(point2._fields)))
+
+  @unittest.skipUnless(hasattr(sys, "getrefcount"), "Requires reference counts")
+  @parameterized.named_parameters(
+      ("first", False, True), ("second", True, False), ("both", False, False))
+  def testSameNamedtuplesMissingFields(self, first_has_fields, second_has_fields):
+    point = collections.namedtuple("Point", ("x", "y"))
+    a = point(1, 2) if first_has_fields else object()
+    b = point(3, 4) if second_has_fields else object()
+    before = sys.getrefcount(point._fields)
+    for _ in range(10):
+      with self.assertRaisesRegex(RuntimeError, "Expected namedtuple-like"):
+        tree._tree.same_namedtuples(a, b)
+    self.assertEqual(before, sys.getrefcount(point._fields))
 
   def testAssertSameStructure_sameNameNamedTuplesDifferentStructure(self):
     expected_message = "The two structures don't have the same.*"
