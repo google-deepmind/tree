@@ -151,22 +151,34 @@ class CachedTypeCheck {
   mutable absl::Mutex mutex_;
 };
 
-py::object GetCollectionsSequenceType() {
-  static py::object type =
-      py::module_::import("collections.abc").attr("Sequence");
-  return type;
+const py::object& GetCollectionsSequenceType() {
+  PYBIND11_CONSTINIT static py::gil_safe_call_once_and_store<py::object>
+      storage;
+  return storage
+      .call_once_and_store_result([]() -> py::object {
+        return py::module_::import("collections.abc").attr("Sequence");
+      })
+      .get_stored();
 }
 
-py::object GetCollectionsMappingType() {
-  static py::object type =
-      py::module_::import("collections.abc").attr("Mapping");
-  return type;
+const py::object& GetCollectionsMappingType() {
+  PYBIND11_CONSTINIT static py::gil_safe_call_once_and_store<py::object>
+      storage;
+  return storage
+      .call_once_and_store_result([]() -> py::object {
+        return py::module_::import("collections.abc").attr("Mapping");
+      })
+      .get_stored();
 }
 
-py::object GetCollectionsMappingViewType() {
-  static py::object type =
-      py::module_::import("collections.abc").attr("MappingView");
-  return type;
+const py::object& GetCollectionsMappingViewType() {
+  PYBIND11_CONSTINIT static py::gil_safe_call_once_and_store<py::object>
+      storage;
+  return storage
+      .call_once_and_store_result([]() -> py::object {
+        return py::module_::import("collections.abc").attr("MappingView");
+      })
+      .get_stored();
 }
 
 py::object GetWraptObjectProxyTypeUncached() {
