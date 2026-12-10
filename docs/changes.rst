@@ -2,6 +2,14 @@
 Changelog
 #########
 
+Unreleased
+==========
+
+* Fixed reconstruction of attrs classes with private attributes or constructor
+  aliases in ``unflatten_as``, ``map_structure``, and
+  ``map_structure_with_path``. Attribute path names remain unchanged, and older
+  attrs versions retain their generated constructor naming convention.
+
 Version 0.1.10
 ==============
 

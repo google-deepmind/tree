@@ -60,7 +60,7 @@ def _sequence_like(instance, args):
 
   Args:
     instance: an instance of `tuple`, `list`, `namedtuple`, `dict`, or
-        `collections.OrderedDict`.
+        `collections.OrderedDict`, or an attrs class.
     args: elements to be converted to the `instance` type.
 
   Returns:
@@ -92,9 +92,10 @@ def _sequence_like(instance, args):
       instance_type = type(instance)
     try:
       if _is_attrs(instance):
+        # Before attrs 22.2, generated constructors strip leading underscores.
         return instance_type(
             **{
-                attr.name: arg
+                getattr(attr, "alias", attr.name.lstrip("_")): arg
                 for attr, arg in zip(instance_type.__attrs_attrs__, args)
             })
       else:

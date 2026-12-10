@@ -94,6 +94,96 @@ class NestTest(parameterized.TestCase):
     new_structure = tree.map_structure(lambda x: x, structure)
     self.assertEqual(structure, new_structure)
 
+  def _attrs_constructor_config(self, field_kind):
+    if field_kind == "alias":
+      if not hasattr(attr.Attribute, "alias"):
+        self.skipTest(
+            "Explicit constructor aliases require attrs 22.2 or later")
+
+      @attr.s
+      class Config:
+        gain = attr.ib(alias="controller_gain")
+        offset = attr.ib(alias="controller_offset", kw_only=True)
+
+      return Config(controller_gain=1, controller_offset=2), ("gain", "offset")
+    elif field_kind == "private":
+
+      @attr.s
+      class Config:
+        _gain = attr.ib()
+        offset = attr.ib()
+
+      return Config(gain=1, offset=2), ("_gain", "offset")
+    else:
+
+      @attr.s(kw_only=field_kind == "keyword_only")
+      class Config:
+        gain = attr.ib()
+        offset = attr.ib()
+
+      return Config(gain=1, offset=2), ("gain", "offset")
+
+  @parameterized.product(
+      field_kind=("private", "alias", "plain", "keyword_only"),
+      operation=("map", "unflatten"))
+  def testAttrsConstructorNames(self, field_kind, operation):
+    config, field_names = self._attrs_constructor_config(field_kind)
+    self.assertTrue(tree.is_nested(config))
+    self.assertEqual(tree.flatten(config), [1, 2])
+    if operation == "map":
+      result = tree.map_structure(lambda value: value + 1, config)
+      expected = [2, 3]
+    else:
+      result = tree.unflatten_as(config, [10, 20])
+      expected = [10, 20]
+    self.assertIsInstance(result, type(config))
+    self.assertEqual(tree.flatten(result), expected)
+    self.assertEqual([getattr(result, name) for name in field_names], expected)
+    self.assertEqual(tree.flatten(config), [1, 2])
+
+  @parameterized.product(
+      field_kind=("private", "alias"), container=("dict", "tuple"))
+  def testAttrsConstructorNamesNested(self, field_kind, container):
+    config, field_names = self._attrs_constructor_config(field_kind)
+    structure = (
+        {"config": config, "mode": 0} if container == "dict" else (config, 0))
+    result = tree.unflatten_as(structure, [10, 20, 3])
+    restored = result["config"] if container == "dict" else result[0]
+    mode = result["mode"] if container == "dict" else result[1]
+    self.assertIsInstance(restored, type(config))
+    self.assertEqual(
+        [getattr(restored, name) for name in field_names], [10, 20])
+    self.assertEqual(mode, 3)
+    self.assertEqual(tree.flatten(result), [10, 20, 3])
+    self.assertEqual(tree.flatten(structure), [1, 2, 0])
+
+  @parameterized.parameters("private", "alias")
+  def testAttrsConstructorNamesPreservePaths(self, field_kind):
+    config, field_names = self._attrs_constructor_config(field_kind)
+    visited = []
+
+    def update(path, value):
+      visited.append(path)
+      return value + 10
+
+    result = tree.map_structure_with_path(update, config)
+    self.assertEqual(visited, [(name,) for name in field_names])
+    self.assertIsInstance(result, type(config))
+    self.assertEqual(tree.flatten(result), [11, 12])
+
+  @parameterized.parameters("namedtuple", "defaultdict")
+  def testAttrsConstructorNeighborControls(self, container):
+    if container == "namedtuple":
+      config_type = collections.namedtuple("Config", ("gain", "offset"))
+      config = config_type(gain=1, offset=2)
+    else:
+      config = collections.defaultdict(list, gain=1, offset=2)
+    result = tree.map_structure(lambda value: value + 1, config)
+    self.assertIsInstance(result, type(config))
+    self.assertEqual(tree.flatten(result), [2, 3])
+    if container == "defaultdict":
+      self.assertIs(result.default_factory, list)
+
   def testFlattenAndUnflatten(self):
     structure = ((3, 4), 5, (6, 7, (9, 10), 8))
     flat = ["a", "b", "c", "d", "e", "f", "g", "h"]
