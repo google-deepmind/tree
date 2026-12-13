@@ -387,6 +387,16 @@ class NestTest(parameterized.TestCase):
                       NestTest.SameNameab(0, 1), NestTest.SameNamedType1(2, 3))
   # pylint: enable=g-error-prone-assert-raises
 
+  def testMappingRequiresAtLeastOneStructure(self):
+    with self.assertRaisesRegex(ValueError, "at least one structure"):
+      tree.map_structure_with_path(lambda path, x: x)
+    with self.assertRaisesRegex(ValueError, "at least one structure"):
+      tree.map_structure_up_to([], lambda x: x)
+    with self.assertRaisesRegex(ValueError, "at least one structure"):
+      tree.map_structure_with_path_up_to([], lambda path, x: x)
+
+    self.assertEqual(tree.map_structure_up_to([], lambda x: x, []), [])
+
   def testMapStructure(self):
     structure2 = (((7, 8), 9), 10, (11, 12))
     structure1_plus1 = tree.map_structure(lambda x: x + 1, STRUCTURE1)
