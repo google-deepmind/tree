@@ -464,6 +464,8 @@ def map_structure_with_path(func, *structures, **kwargs):
     ValueError: If no structures were given or if a keyword argument other
       than `check_types` is provided.
   """
+  if not structures:
+    raise ValueError("Must provide at least one structure")
   return map_structure_with_path_up_to(structures[0], func, *structures,
                                        **kwargs)
 
@@ -762,6 +764,8 @@ def map_structure_with_path_up_to(shallow_structure, func, *structures,
     Result of repeatedly applying `func`. Has the same structure layout
     as `shallow_tree`.
   """
+  if not structures:
+    raise ValueError("Must provide at least one structure")
   if "check_types" in kwargs:
     logging.warning("The use of `check_types` is deprecated and does not have "
                     "any effect.")
