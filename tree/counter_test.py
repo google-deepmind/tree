@@ -30,6 +30,21 @@ class SubCounter(Counter):
 
 class CounterReconstructionTest(parameterized.TestCase):
 
+  def test_counter_with_custom_constructor_still_receives_pairs(self):
+    class PairCounts(Counter):
+
+      def __init__(self, pairs=()):
+        super().__init__()
+        for name, count in pairs:
+          self[name] = int(count)
+
+    # Each key can itself be unpacked as a pair, silently changing the counts
+    # if a mapping is passed to the constructor.
+    value = PairCounts([("a1", 7), ("b2", 8)])
+    result = tree.map_structure(lambda n: n + 1, value)
+    self.assertIs(type(result), PairCounts)
+    self.assertEqual(dict(result), {"a1": 8, "b2": 9})
+
   @parameterized.parameters(Counter, SubCounter)
   def test_map_preserves_count_values_order_and_counter_type(
       self, counter_type
