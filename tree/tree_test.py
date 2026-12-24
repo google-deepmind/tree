@@ -506,6 +506,17 @@ class NestTest(parameterized.TestCase):
     # regression test for b/130633904
     tree._assert_shallow_structure({0: "foo"}, ["foo"], check_types=False)
 
+  def testFlattenUpToWithNaNKey(self):
+    key = float("nan")
+    shallow = {key: None}
+    data = {key: 42}
+    self.assertEqual(tree.flatten_up_to(shallow, data), [42])
+    self.assertEqual(
+        tree.flatten_with_path_up_to(shallow, data), [((key,), 42)])
+
+    with self.assertRaises(ValueError):
+      tree.flatten_up_to({float("nan"): None}, data)
+
   def testFlattenUpTo(self):
     # Shallow tree ends at scalar.
     input_tree = [[[2, 2], [3, 3]], [[4, 9], [5, 5]]]
