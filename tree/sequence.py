@@ -13,6 +13,7 @@
 # limitations under the License.
 # ==============================================================================
 """Contains _sequence_like and helpers for sequence data structures."""
+import array
 import collections
 from collections import abc as collections_abc
 import types
@@ -106,6 +107,8 @@ def _sequence_like(instance, args):
     # For object proxies, first create the underlying type and then re-wrap it
     # in the proxy type.
     return type(instance)(_sequence_like(instance.__wrapped__, args))
+  elif isinstance(instance, array.array):
+    return type(instance)(instance.typecode, args)
   else:
     # Not a namedtuple
     return type(instance)(args)
