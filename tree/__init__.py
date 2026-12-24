@@ -618,7 +618,7 @@ def _assert_shallow_structure(shallow_tree,
 
     def get_matching_input_branch(shallow_key):
       for input_key, input_branch in input_iter:
-        if input_key == shallow_key:
+        if input_key is shallow_key or input_key == shallow_key:
           return input_branch
 
       raise ValueError(_SHALLOW_TREE_HAS_INVALID_KEYS.format([shallow_key]))
