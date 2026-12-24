@@ -77,8 +77,12 @@ def _sequence_like(instance, args):
     if isinstance(instance, collections.defaultdict):
       # `defaultdict` requires a default factory as the first argument.
       return type(instance)(instance.default_factory, keys_and_values)
-    elif isinstance(instance, types.MappingProxyType):
-      # MappingProxyType requires a dict to proxy to.
+    elif isinstance(instance, types.MappingProxyType) or (
+        isinstance(instance, collections.Counter)
+        and type(instance).__init__ is collections.Counter.__init__
+    ):
+      # Counter counts pairs as keys. Subclasses with a custom constructor
+      # still receive the original iterable of pairs.
       return type(instance)(dict(keys_and_values))
     else:
       return type(instance)(keys_and_values)
