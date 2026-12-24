@@ -14,6 +14,7 @@
 # ==============================================================================
 """Tests for utilities working with arbitrarily nested structures."""
 
+import array
 import collections
 import doctest
 import types
@@ -135,6 +136,17 @@ class NestTest(parameterized.TestCase):
     plain_flat = tree.flatten(plain)
     self.assertEqual([0, 1, 2, 3], ordered_flat)
     self.assertEqual([0, 1, 2, 3], plain_flat)
+
+  @parameterized.parameters(("i", [1, 2]), ("d", [1.5, 2.5]), ("B", []))
+  def testArrayReconstruction(self, typecode, values):
+    original = array.array(typecode, values)
+    restored = tree.unflatten_as(original, tree.flatten(original))
+    self.assertEqual(restored.typecode, typecode)
+    self.assertEqual(restored, original)
+
+    mapped = tree.map_structure(lambda x: x + 1, original)
+    self.assertEqual(mapped.typecode, typecode)
+    self.assertEqual(mapped.tolist(), [x + 1 for x in values])
 
   def testUnflattenDictOrder(self):
     ordered = collections.OrderedDict([("d", 0), ("b", 0), ("a", 0), ("c", 0)])
